@@ -1618,7 +1618,10 @@ footer strong {
   }
 }
 
-</style> </head> <body> <!-- ======================================================= HERO ======================================================== --> <header id="home"> <div class="hero">
+</style>
+<meta name="kea-chat-api" content="">
+</head>
+<body> <!-- ======================================================= HERO ======================================================== --> <header id="home"> <div class="hero">
   <div class="availability">
     Available for Freelance &amp; Project Work (any sector)
   </div>
@@ -4993,6 +4996,20 @@ const chatboxSend = getElement("chatbox-send");
 const chatboxStatus = getElement("chatbox-status");
 const chatboxMessages = getElement("chatbox-messages");
 let chatSubmitting = false;
+const chatApiMeta = document.querySelector('meta[name="kea-chat-api"]');
+const chatApiUrl = (
+  window.KEA_CHAT_API_URL ||
+  (chatApiMeta ? chatApiMeta.content : "") ||
+  ""
+).replace(/\/$/, "");
+let chatSessionId = safeStorageGet("kea-chat-session-id") || "";
+let chatStream = null;
+let chatPollTimer = null;
+let chatLastMessageIds = new Set();
+
+function chatApiAvailable() {
+  return Boolean(chatApiUrl);
+}
 
 function setChatStatus(message, type = "") {
   chatboxStatus.textContent = message;
@@ -5022,6 +5039,76 @@ function appendChatMessage(text, type) {
   message.textContent = text;
   chatboxMessages.appendChild(message);
   chatboxMessages.scrollTop = chatboxMessages.scrollHeight;
+}
+
+function renderChatConversation(conversation) {
+  if (!conversation || !Array.isArray(conversation.messages)) {
+    return;
+  }
+
+  conversation.messages.forEach(function(item) {
+    if (chatLastMessageIds.has(item.id)) {
+      return;
+    }
+    chatLastMessageIds.add(item.id);
+    appendChatMessage(
+      item.text,
+      item.sender === "owner" ? "incoming" : "outgoing"
+    );
+  });
+}
+
+async function fetchChatConversation() {
+  if (!chatSessionId) {
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      chatApiUrl + "/api/chat/messages?sessionId=" +
+      encodeURIComponent(chatSessionId),
+      { cache: "no-store" }
+    );
+    if (response.ok) {
+      renderChatConversation(await response.json());
+    }
+  } catch (error) {
+    // The poll fallback keeps the chat usable if SSE is unavailable.
+  }
+}
+
+function startChatRealtime() {
+  if (!chatApiAvailable() || !chatSessionId) {
+    return;
+  }
+
+  if (typeof EventSource !== "undefined") {
+    if (chatStream) {
+      chatStream.close();
+    }
+
+    chatStream = new EventSource(
+      chatApiUrl + "/api/chat/stream?sessionId=" +
+      encodeURIComponent(chatSessionId)
+    );
+    chatStream.onmessage = function(event) {
+      try {
+        renderChatConversation(JSON.parse(event.data));
+      } catch (error) {
+        // Ignore malformed live events.
+      }
+    };
+  }
+
+  fetchChatConversation();
+  if (chatPollTimer) {
+    window.clearInterval(chatPollTimer);
+  }
+  chatPollTimer = window.setInterval(fetchChatConversation, 3000);
+}
+
+if (chatApiAvailable() && chatSessionId) {
+  startChatRealtime();
 }
 
 chatboxToggle.addEventListener("click", function() {
@@ -5056,6 +5143,48 @@ chatboxForm.addEventListener("submit", function(event) {
   if (!message) {
     setChatStatus("Please type a message.", "error");
     chatboxMessage.focus();
+    return;
+  }
+
+  if (chatApiAvailable()) {
+    chatboxSend.disabled = true;
+    chatboxSend.textContent = "Sending...";
+    setChatStatus("Sending...");
+
+    fetch(chatApiUrl + "/api/chat/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: chatSessionId || undefined,
+        name: name,
+        email: email,
+        message: message
+      })
+    })
+      .then(async function(response) {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to send message.");
+        }
+        chatSessionId = data.sessionId;
+        safeStorageSet("kea-chat-session-id", chatSessionId);
+        chatboxName.value = "";
+        chatboxEmail.value = "";
+        chatboxMessage.value = "";
+        chatboxSend.disabled = false;
+        chatboxSend.textContent = "Send Message";
+        setChatStatus("Message sent.", "success");
+        renderChatConversation(data.conversation);
+        startChatRealtime();
+      })
+      .catch(function(error) {
+        chatboxSend.disabled = false;
+        chatboxSend.textContent = "Send Message";
+        setChatStatus(
+          error.message || "Unable to send message.",
+          "error"
+        );
+      });
     return;
   }
 

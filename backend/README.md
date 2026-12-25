@@ -118,3 +118,17 @@ Response:
 ---
 
 **That's it!** Your contact form backend is ready to go. 🚀
+
+## Real-time chat
+
+The backend also provides live chat endpoints:
+
+- `POST /api/chat/messages` creates or continues a visitor conversation.
+- `GET /api/chat/messages?sessionId=...` loads a conversation.
+- `GET /api/chat/stream?sessionId=...` streams updates with Server-Sent Events.
+- `GET /api/chat/conversations` lists conversations for the owner.
+- `POST /api/chat/reply` sends an owner reply.
+
+Set `CHAT_ADMIN_TOKEN` in the deployment environment and open `/chat-admin`
+to reply to visitors. Use a persistent disk or database for `CHAT_DATA_FILE`
+in production so conversations survive restarts.
