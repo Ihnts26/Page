@@ -12,8 +12,6 @@ app.use(cors());
 
 const CHAT_DATA_FILE = process.env.CHAT_DATA_FILE ||
   path.join(__dirname, 'chat-data.json');
-const FEEDBACK_DATA_FILE = process.env.FEEDBACK_DATA_FILE ||
-  path.join(__dirname, 'feedback-data.json');
 const CHAT_ADMIN_TOKEN = process.env.CHAT_ADMIN_TOKEN || '';
 
 function readChatData() {
@@ -26,21 +24,6 @@ function readChatData() {
 
 function writeChatData(data) {
   fs.writeFileSync(CHAT_DATA_FILE, JSON.stringify(data, null, 2));
-}
-
-function readFeedbackData() {
-  try {
-    return JSON.parse(fs.readFileSync(FEEDBACK_DATA_FILE, 'utf8'));
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return { feedback: [] };
-    }
-    throw error;
-  }
-}
-
-function writeFeedbackData(data) {
-  fs.writeFileSync(FEEDBACK_DATA_FILE, JSON.stringify(data, null, 2));
 }
 
 function saveChatMessage(sessionId, name, email, text, sender) {
@@ -153,73 +136,6 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
-app.get('/api/feedback', (req, res) => {
-  const feedback = readFeedbackData().feedback
-    .filter((item) => item.status === 'approved')
-    .map(({ id, name, rating, text, createdAt }) => ({
-      id, name, rating, text, createdAt
-    }));
-  res.json({ feedback });
-});
-
-app.post('/api/feedback', (req, res) => {
-  const name = String(req.body.name || '').trim().slice(0, 80);
-  const text = String(req.body.feedback || '').trim().slice(0, 1000);
-  const rating = Number(req.body.rating);
-  const honeypot = String(req.body.website || '').trim();
-
-  if (honeypot) {
-    return res.status(400).json({ error: 'Unable to submit feedback.' });
-  }
-
-  if (!name || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return res.status(400).json({
-      error: 'Name, feedback and a rating from 1 to 5 are required.'
-    });
-  }
-
-  const data = readFeedbackData();
-  const item = {
-    id: crypto.randomUUID(),
-    name,
-    rating,
-    text,
-    status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-  data.feedback.unshift(item);
-  writeFeedbackData(data);
-
-  res.status(201).json({
-    success: true,
-    message: 'Thank you! Your feedback has been submitted for review.'
-  });
-});
-
-app.get('/api/feedback/admin', requireChatAdmin, (req, res) => {
-  res.json(readFeedbackData().feedback);
-});
-
-app.patch('/api/feedback/admin/:id', requireChatAdmin, (req, res) => {
-  const status = String(req.body.status || '');
-  if (!['approved', 'rejected'].includes(status)) {
-    return res.status(400).json({ error: 'Invalid review status.' });
-  }
-
-  const data = readFeedbackData();
-  const item = data.feedback.find(
-    (feedback) => feedback.id === req.params.id
-  );
-  if (!item) {
-    return res.status(404).json({ error: 'Feedback not found.' });
-  }
-
-  item.status = status;
-  item.reviewedAt = new Date().toISOString();
-  writeFeedbackData(data);
-  res.json({ success: true, feedback: item });
-});
-
 app.post('/api/chat/messages', (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 200);
   const email = String(req.body.email || '').trim().slice(0, 320);
@@ -310,30 +226,6 @@ app.post('/api/chat/reply', requireChatAdmin, (req, res) => {
     'owner'
   );
   res.json({ success: true, conversation: updated });
-});
-
-app.get('/feedback-admin', (req, res) => {
-  res.type('html').send(`<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>KEA Feedback Review</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a}
-    main{max-width:850px;margin:auto;padding:24px}.item{background:white;border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin:12px 0}
-    .item p{white-space:pre-wrap}.actions{display:flex;gap:8px}button{padding:9px 13px;border:0;border-radius:7px;color:white;font-weight:bold;cursor:pointer}
-    .approve{background:#15803d}.reject{background:#b91c1c}#status{color:#475569}
-  </style>
-</head>
-<body><main><h1>Visitor Feedback</h1><p>Approve feedback to publish it on your site.</p>
-  <div id="status" role="status"></div><div id="feedback"></div>
-</main><script>
-const token=prompt('Enter chat admin token');
-const status=document.querySelector('#status');
-async function load(){const r=await fetch('/api/feedback/admin',{headers:{'x-chat-admin-token':token}});if(!r.ok)throw new Error(await r.text());const items=await r.json();const root=document.querySelector('#feedback');root.replaceChildren();if(!items.length){status.textContent='No feedback yet.';return}status.textContent='';items.forEach(item=>{const card=document.createElement('article');card.className='item';const title=document.createElement('strong');title.textContent=item.name+' · '+item.rating+'/5';const body=document.createElement('p');body.textContent=item.text;const state=document.createElement('small');state.textContent='Status: '+item.status;card.append(title,body,state);if(item.status==='pending'){const actions=document.createElement('div');actions.className='actions';[['Approve','approved','approve'],['Reject','rejected','reject']].forEach(([label,value,className])=>{const button=document.createElement('button');button.textContent=label;button.className=className;button.onclick=async()=>{await fetch('/api/feedback/admin/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'content-type':'application/json','x-chat-admin-token':token},body:JSON.stringify({status:value})});load()};actions.appendChild(button)});card.appendChild(actions)}root.appendChild(card)})}
-load().catch(error=>status.textContent=error.message);
-</script></body></html>`);
 });
 
 app.get('/chat-admin', (req, res) => {

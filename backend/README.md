@@ -133,13 +133,5 @@ Set `CHAT_ADMIN_TOKEN` in the deployment environment and open `/chat-admin`
 to reply to visitors. Use a persistent disk or database for `CHAT_DATA_FILE`
 in production so conversations survive restarts.
 
-## Visitor feedback
-
-Feedback submissions are private until approved. Visitors submit a name,
-1–5 rating and comment; the public endpoint only returns approved entries.
-Set `CHAT_ADMIN_TOKEN` and open `/feedback-admin` to approve or reject pending
-submissions. Set `FEEDBACK_DATA_FILE` to a persistent location in production
-so feedback survives service restarts. To connect the static page, set the
-`kea-chat-api` meta tag in `index.html` to the backend origin (for example,
-`https://your-backend.example.com`); the chat and feedback forms use that
-shared API base URL.
+To connect the static page, set the `kea-chat-api` meta tag in `index.html`
+to the backend origin (for example, `https://your-backend.example.com`).
