@@ -1023,6 +1023,127 @@ form button[type="submit"]:disabled {
   color: #B91C1C;
 }
 
+/* =========================================================
+   VISITOR FEEDBACK
+========================================================= */
+#feedback-section {
+  max-width: 850px;
+  margin: 50px auto;
+  padding: 0 20px;
+}
+
+.feedback-card {
+  padding: 32px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.feedback-list {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.feedback-item {
+  padding: 16px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.feedback-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.feedback-item-header strong {
+  color: var(--navy);
+}
+
+.feedback-rating {
+  color: #B45309;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.feedback-item p {
+  margin: 8px 0 0;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.feedback-empty,
+.feedback-form-note {
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 8px;
+  max-width: 620px;
+  margin: 24px auto 0;
+}
+
+.feedback-form label {
+  margin-top: 7px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.feedback-form input,
+.feedback-form textarea,
+.feedback-form select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 7px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+}
+
+.feedback-form textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.feedback-form button {
+  min-height: 45px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--blue);
+  color: white;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.feedback-form button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.feedback-status {
+  min-height: 21px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.feedback-status.success {
+  color: #15803D;
+}
+
+.feedback-status.error {
+  color: #B91C1C;
+}
+
 .form-hidden {
   display: none !important;
 }
@@ -4394,7 +4515,88 @@ This document is issued as a formal declaration of personal position and a reque
   </div>
 </section>
 
-</main> <!-- ======================================================= CONTACT ======================================================== --> <section id="contact"> <div class="contact-card">
+</main>
+
+<!-- ======================================================= VISITOR FEEDBACK ======================================================== -->
+<section id="feedback-section" aria-labelledby="feedback-title">
+  <div class="feedback-card">
+    <div class="label">Visitor Feedback</div>
+    <h2 class="section-title" id="feedback-title">
+      Share Your Experience
+    </h2>
+    <p class="section-intro">
+      Have we worked together? Share a comment or feedback. Submissions
+      are reviewed before they appear publicly; your name will be shown
+      with an approved comment. Please do not include private or sensitive
+      information.
+    </p>
+
+    <div
+      class="feedback-list"
+      id="feedback-list"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <p class="feedback-empty">Loading feedback...</p>
+    </div>
+
+    <form class="feedback-form" id="feedback-form">
+      <label for="feedback-name">Your name</label>
+      <input
+        type="text"
+        id="feedback-name"
+        name="name"
+        maxlength="80"
+        autocomplete="name"
+        required
+      >
+
+      <label for="feedback-rating">Rating</label>
+      <select id="feedback-rating" name="rating" required>
+        <option value="">Choose a rating</option>
+        <option value="5">5 — Excellent</option>
+        <option value="4">4 — Very good</option>
+        <option value="3">3 — Good</option>
+        <option value="2">2 — Could be better</option>
+        <option value="1">1 — Needs improvement</option>
+      </select>
+
+      <label for="feedback-text">Your comment or feedback</label>
+      <textarea
+        id="feedback-text"
+        name="feedback"
+        maxlength="1000"
+        placeholder="Tell me about your experience..."
+        required
+      ></textarea>
+
+      <input
+        type="text"
+        name="website"
+        tabindex="-1"
+        autocomplete="off"
+        aria-hidden="true"
+        class="form-hidden"
+      >
+
+      <p class="feedback-form-note">
+        Your comment will stay private unless it is approved for display.
+      </p>
+      <button type="submit" id="feedback-submit">
+        Submit Feedback
+      </button>
+      <div
+        class="feedback-status"
+        id="feedback-status"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </form>
+  </div>
+</section>
+
+<!-- ======================================================= CONTACT ======================================================== -->
+<section id="contact"> <div class="contact-card">
   <div class="contact-header">
 
     <div class="label">
@@ -4673,6 +4875,21 @@ This document is issued as a formal declaration of personal position and a reque
     <p>
       Submissions are stored in the connected third-party service
       provider used by this page.
+    </p>
+
+  </div>
+
+  <div class="privacy-section">
+
+    <h3>
+      Visitor Feedback
+    </h3>
+
+    <p>
+      Feedback submissions include the name, rating and comment entered.
+      Submissions are reviewed before publication; approved comments and
+      their names may be displayed publicly. Email addresses are not
+      collected by the feedback form.
     </p>
 
   </div>
@@ -5010,6 +5227,136 @@ let chatLastMessageIds = new Set();
 function chatApiAvailable() {
   return Boolean(chatApiUrl);
 }
+
+const feedbackList = getElement("feedback-list");
+const feedbackForm = getElement("feedback-form");
+const feedbackSubmit = getElement("feedback-submit");
+const feedbackStatus = getElement("feedback-status");
+
+function setFeedbackStatus(message, type = "") {
+  feedbackStatus.textContent = message;
+  feedbackStatus.className = "feedback-status";
+  if (type) {
+    feedbackStatus.classList.add(type);
+  }
+}
+
+function renderFeedback(items) {
+  feedbackList.replaceChildren();
+
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "feedback-empty";
+    empty.textContent = "No public feedback yet. You can be the first to share.";
+    feedbackList.appendChild(empty);
+    return;
+  }
+
+  items.forEach(function(item) {
+    const card = document.createElement("article");
+    card.className = "feedback-item";
+
+    const header = document.createElement("div");
+    header.className = "feedback-item-header";
+
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+
+    const rating = document.createElement("span");
+    rating.className = "feedback-rating";
+    rating.textContent =
+      "★".repeat(item.rating) + "☆".repeat(5 - item.rating);
+    rating.setAttribute("aria-label", item.rating + " out of 5 stars");
+
+    const text = document.createElement("p");
+    text.textContent = item.text;
+
+    header.append(name, rating);
+    card.append(header, text);
+    feedbackList.appendChild(card);
+  });
+}
+
+async function loadFeedback() {
+  if (!chatApiAvailable()) {
+    feedbackList.replaceChildren();
+    const empty = document.createElement("p");
+    empty.className = "feedback-empty";
+    empty.textContent =
+      "Feedback will appear here once the site backend is connected.";
+    feedbackList.appendChild(empty);
+    feedbackList.setAttribute("aria-busy", "false");
+    return;
+  }
+
+  try {
+    const response = await fetch(chatApiUrl + "/api/feedback", {
+      cache: "no-store"
+    });
+    if (!response.ok) {
+      throw new Error("Unable to load feedback.");
+    }
+    const data = await response.json();
+    renderFeedback(data.feedback || []);
+  } catch (error) {
+    feedbackList.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "feedback-empty";
+    message.textContent = "Feedback is temporarily unavailable.";
+    feedbackList.appendChild(message);
+  } finally {
+    feedbackList.setAttribute("aria-busy", "false");
+  }
+}
+
+feedbackForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!chatApiAvailable()) {
+    setFeedbackStatus(
+      "Feedback submission is unavailable until the site backend is connected.",
+      "error"
+    );
+    return;
+  }
+
+  feedbackSubmit.disabled = true;
+  feedbackSubmit.textContent = "Submitting...";
+  setFeedbackStatus("Submitting your feedback...");
+
+  try {
+    const response = await fetch(chatApiUrl + "/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: getElement("feedback-name").value,
+        rating: getElement("feedback-rating").value,
+        feedback: getElement("feedback-text").value,
+        website: feedbackForm.elements.website.value
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to submit feedback.");
+    }
+
+    feedbackForm.reset();
+    setFeedbackStatus(
+      data.message || "Thank you for sharing your feedback.",
+      "success"
+    );
+  } catch (error) {
+    setFeedbackStatus(
+      error.message || "Unable to submit feedback. Please try again.",
+      "error"
+    );
+  } finally {
+    feedbackSubmit.disabled = false;
+    feedbackSubmit.textContent = "Submit Feedback";
+  }
+});
+
+loadFeedback();
 
 function setChatStatus(message, type = "") {
   chatboxStatus.textContent = message;
