@@ -1201,6 +1201,180 @@ form button[type="submit"]:disabled {
   animation: kea-border-blink 1.6s ease-in-out infinite;
 }
 
+/* =========================================================
+   CHATBOX
+========================================================= */
+.chatbox {
+  position: fixed;
+  right: 15px;
+  bottom: 64px;
+  z-index: 901;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chatbox-panel {
+  width: min(340px, calc(100vw - 30px));
+  height: 470px;
+  max-height: calc(100vh - 150px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, .24);
+}
+
+.chatbox-panel[hidden] {
+  display: none;
+}
+
+.chatbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px;
+  background: var(--navy);
+  color: white;
+}
+
+.chatbox-header strong {
+  display: block;
+  font-size: 14px;
+}
+
+.chatbox-header span {
+  display: block;
+  margin-top: 2px;
+  color: #CBDCF3;
+  font-size: 11px;
+}
+
+.chatbox-close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  color: white;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chatbox-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 14px;
+  background: #F8FAFC;
+}
+
+.chatbox-message {
+  max-width: 88%;
+  padding: 9px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.chatbox-message.incoming {
+  align-self: flex-start;
+  background: #E7EFFA;
+  color: var(--navy);
+  border-bottom-left-radius: 4px;
+}
+
+.chatbox-message.outgoing {
+  align-self: flex-end;
+  background: var(--blue);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.chatbox-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 10px;
+  border-top: 1px solid #E2E8F0;
+}
+
+.chatbox-form input,
+.chatbox-form textarea {
+  width: 100%;
+  border: 1px solid #CBD5E1;
+  border-radius: 7px;
+  padding: 9px 10px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.chatbox-form input:focus,
+.chatbox-form textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+}
+
+.chatbox-form textarea {
+  grid-column: 1 / -1;
+  min-height: 64px;
+  resize: none;
+}
+
+.chatbox-form button {
+  grid-column: 1 / -1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--blue);
+  color: white;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.chatbox-form button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.chatbox-status {
+  grid-column: 1 / -1;
+  min-height: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.chatbox-status.success {
+  color: #15803D;
+}
+
+.chatbox-status.error {
+  color: #B91C1C;
+}
+
+.chatbox-toggle {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--blue);
+  color: white;
+  box-shadow: 0 8px 22px rgba(37,99,235,.28);
+  font-weight: 750;
+  cursor: pointer;
+}
+
 @keyframes kea-border-blink {
   0%, 100% {
     border-color: #CBD5E1;
@@ -1304,6 +1478,16 @@ footer strong {
   .privacy-panel {
     max-height: 94vh;
     padding: 25px 20px;
+  }
+
+  .chatbox {
+    right: 10px;
+    bottom: 58px;
+  }
+
+  .chatbox-panel {
+    width: calc(100vw - 20px);
+    height: min(470px, calc(100vh - 140px));
   }
 
   .privacy-actions {
@@ -4579,7 +4763,111 @@ This document is issued as a formal declaration of personal position and a reque
 
 </div>
 
-</div> <!-- ======================================================= FLOATING BUTTONS ======================================================== --> <div class="privacy-floating"> <button type="button" id="open-privacy" > Privacy &amp; Terms </button> </div> <div class="public-notice-floating"> <button type="button" id="open-public-notice" aria-controls="public-notice" aria-expanded="true" > Public Notice </button> </div> <!-- ======================================================= JAVASCRIPT ======================================================== --> <script> "use strict";
+</div> <!-- ======================================================= CHATBOX ======================================================== -->
+<div class="chatbox" id="chatbox">
+  <section
+    class="chatbox-panel"
+    id="chatbox-panel"
+    role="dialog"
+    aria-label="Chat with KEA"
+    aria-modal="false"
+    hidden
+  >
+    <div class="chatbox-header">
+      <div>
+        <strong>Chat with KEA</strong>
+        <span>Send a project message</span>
+      </div>
+      <button
+        type="button"
+        class="chatbox-close"
+        id="chatbox-close"
+        aria-label="Close chat"
+      >&times;</button>
+    </div>
+
+    <div
+      class="chatbox-messages"
+      id="chatbox-messages"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+    >
+      <div class="chatbox-message incoming">
+        Hi! Tell me what you need help with and where to reply.
+      </div>
+    </div>
+
+    <form class="chatbox-form" id="chatbox-form" novalidate>
+      <input
+        type="text"
+        id="chatbox-name"
+        name="chatbox_name"
+        autocomplete="name"
+        placeholder="Name"
+        maxlength="200"
+        aria-label="Name"
+        required
+      >
+      <input
+        type="email"
+        id="chatbox-email"
+        name="chatbox_email"
+        autocomplete="email"
+        placeholder="Email"
+        maxlength="320"
+        aria-label="Email"
+        required
+      >
+      <textarea
+        id="chatbox-message"
+        name="chatbox_message"
+        rows="3"
+        maxlength="10000"
+        placeholder="Type your message..."
+        aria-label="Message"
+        required
+      ></textarea>
+      <button type="submit" id="chatbox-send">Send Message</button>
+      <div
+        class="chatbox-status"
+        id="chatbox-status"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </form>
+  </section>
+
+  <button
+    type="button"
+    class="chatbox-toggle"
+    id="chatbox-toggle"
+    aria-controls="chatbox-panel"
+    aria-expanded="false"
+  >
+    Chat
+  </button>
+</div>
+
+<!-- ======================================================= FLOATING BUTTONS ======================================================== -->
+<div class="privacy-floating">
+  <button type="button" id="open-privacy">
+    Privacy &amp; Terms
+  </button>
+</div>
+<div class="public-notice-floating">
+  <button
+    type="button"
+    id="open-public-notice"
+    aria-controls="public-notice"
+    aria-expanded="true"
+  >
+    Public Notice
+  </button>
+</div>
+
+<!-- ======================================================= JAVASCRIPT ======================================================== -->
+<script> "use strict";
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -4689,6 +4977,123 @@ const locationPermission = getElement(
 const latitudeInput = getElement("latitude");
 const longitudeInput = getElement("longitude");
 const accuracyInput = getElement("location-accuracy");
+
+/* =========================================================
+   CHATBOX
+========================================================= */
+const chatbox = getElement("chatbox");
+const chatboxPanel = getElement("chatbox-panel");
+const chatboxToggle = getElement("chatbox-toggle");
+const chatboxClose = getElement("chatbox-close");
+const chatboxForm = getElement("chatbox-form");
+const chatboxName = getElement("chatbox-name");
+const chatboxEmail = getElement("chatbox-email");
+const chatboxMessage = getElement("chatbox-message");
+const chatboxSend = getElement("chatbox-send");
+const chatboxStatus = getElement("chatbox-status");
+const chatboxMessages = getElement("chatbox-messages");
+let chatSubmitting = false;
+
+function setChatStatus(message, type = "") {
+  chatboxStatus.textContent = message;
+  chatboxStatus.className = "chatbox-status";
+  if (type) {
+    chatboxStatus.classList.add(type);
+  }
+}
+
+function openChatbox() {
+  chatboxPanel.hidden = false;
+  chatboxToggle.setAttribute("aria-expanded", "true");
+  chatboxToggle.textContent = "Close Chat";
+  chatboxMessage.focus();
+}
+
+function closeChatbox() {
+  chatboxPanel.hidden = true;
+  chatboxToggle.setAttribute("aria-expanded", "false");
+  chatboxToggle.textContent = "Chat";
+  chatboxToggle.focus();
+}
+
+function appendChatMessage(text, type) {
+  const message = document.createElement("div");
+  message.className = "chatbox-message " + type;
+  message.textContent = text;
+  chatboxMessages.appendChild(message);
+  chatboxMessages.scrollTop = chatboxMessages.scrollHeight;
+}
+
+chatboxToggle.addEventListener("click", function() {
+  if (chatboxPanel.hidden) {
+    openChatbox();
+  } else {
+    closeChatbox();
+  }
+});
+
+chatboxClose.addEventListener("click", closeChatbox);
+
+chatboxForm.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const name = chatboxName.value.trim();
+  const email = chatboxEmail.value.trim();
+  const message = chatboxMessage.value.trim();
+
+  if (!name) {
+    setChatStatus("Please enter your name.", "error");
+    chatboxName.focus();
+    return;
+  }
+
+  if (!email || !chatboxEmail.checkValidity()) {
+    setChatStatus("Please enter a valid email.", "error");
+    chatboxEmail.focus();
+    return;
+  }
+
+  if (!message) {
+    setChatStatus("Please type a message.", "error");
+    chatboxMessage.focus();
+    return;
+  }
+
+  appendChatMessage(message, "outgoing");
+  chatSubmitting = true;
+  submitting = true;
+  chatboxSend.disabled = true;
+  chatboxSend.textContent = "Sending...";
+  setChatStatus("Sending...");
+
+  nameInput.value = name;
+  emailInput.value = email;
+  messageInput.value =
+    "Chat enquiry:\n" + message;
+
+  const serviceInput = getElement("service");
+  if (serviceInput) {
+    serviceInput.value = "Project / Task Support";
+  }
+
+  userAgentInput.value = navigator.userAgent || "";
+  HTMLFormElement.prototype.submit.call(form);
+
+  submissionTimer = window.setTimeout(function() {
+    if (!submitting) {
+      return;
+    }
+
+    chatSubmitting = false;
+    submitting = false;
+    chatboxSend.disabled = false;
+    chatboxSend.textContent = "Send Message";
+    setChatStatus(
+      "The server did not confirm the message. Please try again.",
+      "error"
+    );
+  }, 60000);
+});
 
 /* =========================================================
    PRIVACY MODAL
@@ -5251,6 +5656,23 @@ window.addEventListener(
 
       resetSubmission();
 
+      if (chatSubmitting) {
+        chatSubmitting = false;
+        chatboxSend.disabled = false;
+        chatboxSend.textContent = "Send Message";
+        chatboxMessage.value = "";
+        chatboxName.value = "";
+        chatboxEmail.value = "";
+        setChatStatus(
+          "Message sent successfully.",
+          "success"
+        );
+        appendChatMessage(
+          "Thanks. Your message has been sent.",
+          "incoming"
+        );
+      }
+
       showStatus(
         data.message ||
         "Thank you. Your requirement has been received successfully.",
@@ -5265,6 +5687,17 @@ window.addEventListener(
     }
 
     resetSubmission();
+
+    if (chatSubmitting) {
+      chatSubmitting = false;
+      chatboxSend.disabled = false;
+      chatboxSend.textContent = "Send Message";
+      setChatStatus(
+        data.message ||
+        "Your message could not be sent. Please try again.",
+        "error"
+      );
+    }
 
     showStatus(
       data.message ||
@@ -5291,6 +5724,23 @@ iframe.addEventListener(
         }
 
         resetSubmission();
+
+        if (chatSubmitting) {
+          chatSubmitting = false;
+          chatboxSend.disabled = false;
+          chatboxSend.textContent = "Send Message";
+          chatboxMessage.value = "";
+          chatboxName.value = "";
+          chatboxEmail.value = "";
+          setChatStatus(
+            "Message sent successfully.",
+            "success"
+          );
+          appendChatMessage(
+            "Thanks. Your message has been sent.",
+            "incoming"
+          );
+        }
 
         showStatus(
           "Thank you. Your requirement has been received successfully.",
